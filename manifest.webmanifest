@@ -1,0 +1,12 @@
+{
+  "name": "AI Studio",
+  "short_name": "AI Studio",
+  "description": "Ambiente mobile per creare applicazioni con AI",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1017",
+  "theme_color": "#10131b",
+  "icons": []
+}
