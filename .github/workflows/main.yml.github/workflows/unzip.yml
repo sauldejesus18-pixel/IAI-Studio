@@ -1,0 +1,41 @@
+name: Auto Unzip
+
+on:
+  push:
+    paths:
+      - '**.zip' # Si attiva solo quando viene aggiunto o modificato un file .zip
+
+permissions:
+  contents: write # Necessario per permettere al bot di fare push dei file estratti
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Serve per confrontare l'ultimo commit con il precedente
+
+      - name: Estrai file ZIP
+        run: |
+          # Trova i file .zip modificati o aggiunti nell'ultimo commit
+          git diff --name-only --diff-filter=AM HEAD~1 HEAD | grep '\.zip$' | while read zipfile; do
+            echo "Estrazione di $zipfile..."
+            # Crea una cartella con lo stesso nome dello zip (senza estensione)
+            target_dir="${zipfile%.zip}"
+            mkdir -p "$target_dir"
+            unzip -o "$zipfile" -d "$target_dir"
+            
+            # Opzionale: rimuovi il file .zip originale dopo l'estrazione
+            # rm "$zipfile"
+          done
+
+      - name: Commit e Push dei file estratti
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add .
+          # Esegue il commit solo se ci sono effettivamente nuovi file
+          git diff-index --quiet HEAD || git commit -m "Estrazione automatica file ZIP [skip ci]"
+          git push
