@@ -1,0 +1,58 @@
+name: Auto Unzip Progetto Android
+
+on:
+  push:
+    paths:
+      - '**.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Estrai ZIP saltando la cartella radice
+        run: |
+          mkdir -p dati_estratti
+          git diff --name-only --diff-filter=AM HEAD~1 HEAD | grep '\.zip$' | while read zipfile; do
+            echo "Estrazione di $zipfile..."
+            
+            # 1. Estrae in una cartella temporanea
+            rm -rf temp_extract
+            mkdir -p temp_extract
+            unzip -o "$zipfile" -d temp_extract
+            
+            # 2. Controlla se c'è una sola cartella contenitore (es. AI_Studio_Fase_4/)
+            top_items=$(ls -A temp_extract)
+            count=$(echo "$top_items" | wc -l)
+            
+            if [ "$count" -eq 1 ] && [ -d "temp_extract/$top_items" ]; then
+              echo "Rilevata cartella contenitore '$top_items'. Spostamento contenuto in dati_estratti/..."
+              # Copia tutto il contenuto interno (inclusi file nascosti) sovrascrivendo
+              cp -rf "temp_extract/$top_items/." dati_estratti/
+            else
+              cp -rf temp_extract/. dati_estratti/
+            fi
+            
+            # 3. Pulisce la cartella temporanea
+            rm -rf temp_extract
+          done
+
+      - name: Verifica struttura estratta (Log)
+        run: |
+          echo "Struttura finale in dati_estratti:"
+          find dati_estratti
+
+      - name: Commit e Push
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add dati_estratti/
+          git diff-index --quiet HEAD || git commit -m "Estrazione progetto in dati_estratti [skip ci]"
+          git push
